@@ -1,0 +1,20 @@
+[Unit]
+Description=PVE Fan Controller (v1.0.0)
+After=lm-sensors.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/pve_fan_control.py
+Restart=always
+RestartSec=5
+# Hardened Failsafe: Reset ONLY nct6775 PWM on stop
+ExecStopPost=/bin/sh -c 'for h in /sys/class/hwmon/hwmon*; do \
+  if [ -f "$h/name" ] && grep -q "nct6775" "$h/name"; then \
+    echo 1 > "$h/pwm1_enable" 2>/dev/null || true; \
+    echo 255 > "$h/pwm1" 2>/dev/null || true; \
+  fi; \
+done'
+
+[Install]
+WantedBy=multi-user.target
